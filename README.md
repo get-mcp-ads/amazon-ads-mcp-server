@@ -35,6 +35,7 @@ Run locally with your own Login with Amazon application and a client that suppor
 - `amazon_ads_update_campaign` with `state: "ARCHIVED"` now archives through Amazon's own archive request (`POST /sp/campaigns/delete`), because Amazon refuses ARCHIVED in a PUT. Archiving must go alone, without other changes.
 - Sponsored Brands v3 replies (`createTargetSuccessResults` and `createTargetErrorResults`, and their update forms) are read as one acknowledged change instead of an unknown outcome.
 - Editing the creative of a manual collection ad no longer fails when Amazon has no creative version to list for it.
+- Update the lockfile to `hono` 4.13.24, `@hono/node-server` 2.1.11 and `cross-spawn` 7.1.2, which fix the advisories GHSA-ghv9-86vm-4v8m, GHSA-jpvv-r467-5p4w and GHSA-4m76-xfj5-7975 among others. `npm audit --omit=dev` reports no vulnerability again.
 
 **Earlier releases**
 
