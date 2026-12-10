@@ -28,15 +28,19 @@ Run locally with your own Login with Amazon application and a client that suppor
 ## What's new
 
 <!-- release-history:start -->
-**[v1.0.2: Maintainer metadata update](https://github.com/get-mcp-ads/amazon-ads-mcp-server/releases/tag/v1.0.2) · November 8, 2026**
+**[v1.1.0: KENP reporting and clearer refusals](https://github.com/get-mcp-ads/amazon-ads-mcp-server/releases/tag/v1.1.0) · December 10, 2026**
 
-- List the getmcpads team as maintainer in `package.json`, the README and `SOURCE_SYNC.md`.
-- No change to tools, parameters, descriptions or runtime behaviour.
+- Every report now returns Kindle Edition Normalized Pages read and their estimated royalties on a 14-day click window (`kindleEditionNormalizedPagesRead14d` and `kindleEditionNormalizedPagesRoyalties14d` for Sponsored Products and Brands, the `FromClicks` columns for Sponsored Display). The report catalog describes them.
+- A confirmed change that Amazon refuses with HTTP 4xx now returns `applied: false`, `outcome: "rejected"`, `httpStatus`, Amazon's code and reason. An HTTP 429 returns `outcome: "rate_limited"` with `retryAt`. Server errors stay uncertain.
+- `amazon_ads_update_campaign` with `state: "ARCHIVED"` now archives through Amazon's own archive request (`POST /sp/campaigns/delete`), because Amazon refuses ARCHIVED in a PUT. Archiving must go alone, without other changes.
+- Sponsored Brands v3 replies (`createTargetSuccessResults` and `createTargetErrorResults`, and their update forms) are read as one acknowledged change instead of an unknown outcome.
+- Editing the creative of a manual collection ad no longer fails when Amazon has no creative version to list for it.
 
 **Earlier releases**
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| 1.0.2 | November 8, 2026 | Maintainer metadata update |
 | 1.0.1 | October 26, 2026 | Zod 4 security update |
 | 1.0.0 | October 23, 2026 | First standalone release |
 
@@ -56,7 +60,7 @@ This is the first release. Arguments saved from hosted getmcpads use region-qual
 This is a GitHub source release. npm and MCP Registry versions are published separately. The commands below select this exact version; unpinned `npx` examples later in this document select the version currently available on npm.
 
 ```bash
-git clone --branch v1.0.2 --depth 1 https://github.com/get-mcp-ads/amazon-ads-mcp-server.git
+git clone --branch v1.1.0 --depth 1 https://github.com/get-mcp-ads/amazon-ads-mcp-server.git
 cd amazon-ads-mcp-server
 npm ci
 npm run build

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 - 2026-12-10 - KENP reporting and clearer refusals
+- Every report now returns Kindle Edition Normalized Pages read and their estimated royalties on a 14-day click window (`kindleEditionNormalizedPagesRead14d` and `kindleEditionNormalizedPagesRoyalties14d` for Sponsored Products and Brands, the `FromClicks` columns for Sponsored Display). The report catalog describes them.
+- A confirmed change that Amazon refuses with HTTP 4xx now returns `applied: false`, `outcome: "rejected"`, `httpStatus`, Amazon's code and reason. An HTTP 429 returns `outcome: "rate_limited"` with `retryAt`. Server errors stay uncertain.
+- `amazon_ads_update_campaign` with `state: "ARCHIVED"` now archives through Amazon's own archive request (`POST /sp/campaigns/delete`), because Amazon refuses ARCHIVED in a PUT. Archiving must go alone, without other changes.
+- Sponsored Brands v3 replies (`createTargetSuccessResults` and `createTargetErrorResults`, and their update forms) are read as one acknowledged change instead of an unknown outcome.
+- Editing the creative of a manual collection ad no longer fails when Amazon has no creative version to list for it.
+
 ## 1.0.2 - 2026-11-08 - Maintainer metadata update
 - List the getmcpads team as maintainer in `package.json`, the README and `SOURCE_SYNC.md`.
 - No change to tools, parameters, descriptions or runtime behaviour.

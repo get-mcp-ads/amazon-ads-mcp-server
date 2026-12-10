@@ -2,7 +2,7 @@
   "serverInfo": {
     "name": "@getmcpads/amazon-ads-mcp-server",
     "title": "Amazon Ads MCP server: 31 read tools, 77 opt-in preview-first writes.",
-    "version": "1.0.2",
+    "version": "1.1.0",
     "websiteUrl": "https://www.getmcpads.com/tools/amazon-ads",
     "icons": [
       {
@@ -2803,7 +2803,7 @@
     {
       "name": "amazon_ads_create_report",
       "title": "amazon ads create report",
-      "description": "Request an asynchronous Amazon performance report: Sponsored Products campaigns, ad groups, placements, search terms or advertised products; Brands campaigns, ads or search terms; Display campaigns or products. Brands legacy campaign reports exclude multi-ad-group campaigns. Does not change advertising or budgets. Choose the attribution window explicitly, keep jobToken and call amazon_ads_get_report later. No polling loop, no cross-platform attribution and no automatic sums.",
+      "description": "Request an asynchronous Amazon performance report: Sponsored Products campaigns, ad groups, placements, search terms or advertised products; Brands campaigns, ads or search terms; Display campaigns or products. Every report includes Kindle Unlimited pages read (KENP) and their estimated royalties, on a 14-day click window, kept separate from sales. Brands legacy campaign reports exclude multi-ad-group campaigns. Does not change advertising or budgets. Choose the attribution window explicitly, keep jobToken and call amazon_ads_get_report later. No polling loop, no cross-platform attribution and no automatic sums.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4173,7 +4173,7 @@
     {
       "name": "amazon_ads_update_campaign",
       "title": "amazon ads update campaign",
-      "description": "Update Sponsored Products campaign name, state, dates or bidding strategy. ARCHIVED is irreversible. Preview binds the current campaign; changing bidding on an enabled campaign can change spend. Use amazon_ads_update_campaign_budget for the daily budget.",
+      "description": "Update Sponsored Products campaign name, state, dates or bidding strategy. ARCHIVED is irreversible and goes alone, through Amazon's archive request. Preview binds the current campaign; changing bidding on an enabled campaign can change spend. Use amazon_ads_update_campaign_budget for the daily budget.",
       "inputSchema": {
         "type": "object",
         "properties": {
