@@ -38,13 +38,16 @@ export async function read(rt: AmazonRuntime, accountId: string, kind: Kind, ent
   return row;
 }
 
-async function mutate(rt: AmazonRuntime, a: Args, operation: string, kind: Kind, method: "POST" | "PUT", entity: Args, before: unknown) {
+async function mutate(rt: AmazonRuntime, a: Args, operation: string, kind: Kind, method: "POST" | "PUT", entity: Args, before: unknown, archive = false) {
   const spec = specs[kind], { api, profileId } = scoped(rt, a.accountId);
   const change = { operation, accountId: profileId, before, proposed: entity };
   const preview = approve(rt, a, change, { activationMaySpend: startsDelivery(entity) && !kind.includes("negative") },
     "Preview only. Obtain user approval of this exact change, then repeat with confirm:true and previewToken. Creation retries can create duplicates; inspect inventory after an uncertain result.");
   if (preview) return preview;
-  const response = await api.request<Args>(`/sp/${spec.path}`, profileId, method, { [spec.key]: [entity] }, `application/vnd.${spec.media}.v3+json`);
+  // Amazon archives a Sponsored Products campaign through its own request; ARCHIVED in a PUT is refused.
+  const response = archive
+    ? await api.request<Args>(`/sp/${spec.path}/delete`, profileId, "POST", { [`${spec.id}Filter`]: { include: [entity[spec.id]] } }, `application/vnd.${spec.media}.v3+json`)
+    : await api.request<Args>(`/sp/${spec.path}`, profileId, method, { [spec.key]: [entity] }, `application/vnd.${spec.media}.v3+json`);
   const result = response[spec.key];
   const success = result?.success;
   if (!Array.isArray(success) || success.length !== 1 || result.error?.length) return failed({ applied: false, change, result,
@@ -134,7 +137,7 @@ export function registerAmazonManagement(c: Collector, rt: AmazonRuntime): void 
         { state: before.state, ...(kind !== "product_ad" ? { [bidField]: before[bidField] } : {}) });
     });
   }
-  register(c, "amazon_ads_update_campaign", "Update Sponsored Products campaign name, state, dates or bidding strategy. ARCHIVED is irreversible. Preview binds the current campaign; changing bidding on an enabled campaign can change spend. Use amazon_ads_update_campaign_budget for the daily budget.", {
+  register(c, "amazon_ads_update_campaign", "Update Sponsored Products campaign name, state, dates or bidding strategy. ARCHIVED is irreversible and goes alone, through Amazon's archive request. Preview binds the current campaign; changing bidding on an enabled campaign can change spend. Use amazon_ads_update_campaign_budget for the daily budget.", {
     ...account, campaignId,
     name: name.optional().describe("New campaign name, 1 to 128 characters."),
     state: states.optional().describe("ENABLED can spend; PAUSED stops delivery; ARCHIVED permanently archives the campaign."),
@@ -145,6 +148,10 @@ export function registerAmazonManagement(c: Collector, rt: AmazonRuntime): void 
     const before = await read(rt, a.accountId, "campaign", a.campaignId);
     if (!a.name && !a.state && !a.startDate && !a.endDate && !a.biddingStrategy) throw new Error("Provide a field to change.");
     if ((a.endDate ?? before.endDate) && (a.endDate ?? before.endDate) < (a.startDate ?? before.startDate)) throw new Error("End date must not precede start date.");
+    if (a.state === "ARCHIVED") {
+      if (a.name || a.startDate || a.endDate || a.biddingStrategy) throw new Error("Archive the campaign alone: Amazon archives through its own request, without other changes.");
+      return mutate(rt, a, "archive_campaign", "campaign", "POST", { campaignId: a.campaignId, state: "ARCHIVED" }, before, true);
+    }
     return mutate(rt, a, "update_campaign", "campaign", "PUT", { campaignId: a.campaignId, ...(a.state ? { state: a.state } : {}), ...(a.name ? { name: a.name } : {}), ...(a.startDate ? { startDate: a.startDate } : {}), ...(a.endDate ? { endDate: a.endDate } : {}), ...(a.biddingStrategy ? { dynamicBidding: { strategy: a.biddingStrategy } } : {}) }, before);
   });
   for (const kind of ["negative_target", "campaign_negative_keyword", "campaign_negative_target"] as const) {

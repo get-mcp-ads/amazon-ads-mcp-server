@@ -2,7 +2,7 @@
 import { z } from "zod";
 import type { AmazonRegion } from "../core/hosts.js";
 import type { Sealer } from "../core/sealed.js";
-import type { AmazonAdsClient, AmazonProfile } from "./client.js";
+import { AmazonAdsError, type AmazonAdsClient, type AmazonProfile } from "./client.js";
 
 export type ToolShape = Record<string, z.ZodTypeAny>;
 export type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
@@ -39,10 +39,28 @@ export const failed = (value: unknown): ToolResult => ({ ...ok(value), isError: 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Args = Record<string, any>;
 
-/** Strict registration: unknown arguments are refused before any request. */
+/**
+ * Strict registration: unknown arguments are refused before any request.
+ * Each tool sends at most one change, last, so on a confirmed call an Amazon
+ * HTTP 4xx answer refused the whole request: nothing was applied. A 429 is
+ * reported with the time to send it again. Server errors stay uncertain.
+ */
 export function register(c: Collector, name: string, description: string, shape: ToolShape, handler: (args: Args) => Promise<unknown>): void {
   const schema = z.object(shape).strict();
-  c.tool(name, description, shape, async args => handler(schema.parse(args)));
+  c.tool(name, description, shape, async args => {
+    try {
+      return await handler(schema.parse(args));
+    } catch (error) {
+      if (!(error instanceof AmazonAdsError) || args?.confirm !== true) throw error;
+      if (error.status === 429) {
+        const wait = Number(error.retryAfter);
+        const retryAt = new Date(Date.now() + Math.min(600, Math.max(10, Number.isFinite(wait) && wait > 0 ? wait : 60)) * 1000).toISOString();
+        return failed({ error: `${error.message} Nothing was created or changed.`, applied: false, outcome: "rate_limited", retryAt, retrySafe: true });
+      }
+      if (error.status >= 400 && error.status < 500) return failed({ error: error.message, httpStatus: error.status, ...(error.code ? { code: error.code } : {}), applied: false, outcome: "rejected", retrySafe: false });
+      throw error;
+    }
+  });
 }
 
 const ACCOUNT_ID = /^(?:(NA|EU|FE):)?([1-9]\d{0,19})$/;

@@ -70,7 +70,7 @@ export function registerAmazonReads(c: Collector, rt: AmazonRuntime): void {
       return ok({ accountId: profileId, adProduct: "SPONSORED_PRODUCTS", ...data, partial: Boolean(data.nextToken) });
     });
 
-  register(c, "amazon_ads_create_report", "Request an asynchronous Amazon performance report: Sponsored Products campaigns, ad groups, placements, search terms or advertised products; Brands campaigns, ads or search terms; Display campaigns or products. Brands legacy campaign reports exclude multi-ad-group campaigns. Does not change advertising or budgets. Choose the attribution window explicitly, keep jobToken and call amazon_ads_get_report later. No polling loop, no cross-platform attribution and no automatic sums.", {
+  register(c, "amazon_ads_create_report", "Request an asynchronous Amazon performance report: Sponsored Products campaigns, ad groups, placements, search terms or advertised products; Brands campaigns, ads or search terms; Display campaigns or products. Every report includes Kindle Unlimited pages read (KENP) and their estimated royalties, on a 14-day click window, kept separate from sales. Brands legacy campaign reports exclude multi-ad-group campaigns. Does not change advertising or budgets. Choose the attribution window explicitly, keep jobToken and call amazon_ads_get_report later. No polling loop, no cross-platform attribution and no automatic sums.", {
     ...account,
     startDate: date.describe("First day of the report, YYYY-MM-DD, in the profile timezone."),
     endDate: date.describe("Last day of the report, YYYY-MM-DD, at most 30 days after startDate."),

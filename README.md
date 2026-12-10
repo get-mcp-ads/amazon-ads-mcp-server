@@ -115,11 +115,11 @@ Writes preview by default. Most writes return a `previewToken` bound to the exac
 
 New Sponsored Products campaigns, ad groups, product ads, keywords and targets are created paused. Sponsored Brands and Display creates that carry a state must be paused, and creates without a state field require a paused parent. Negative keywords and targets start enabled because they suppress traffic. Previews mark a change that starts delivery with `activationMaySpend`. Archiving is irreversible.
 
-An HTTP 207 response with any item error is reported as a failure. A change whose outcome is uncertain is never retried automatically; read the entity and reconcile it first. A read that receives HTTP 401 renews the access token once and repeats; a change does not. HTTP 429 responses report Amazon's `Retry-After` value and are not retried.
+An HTTP 207 response with any item error is reported as a failure. A change whose outcome is uncertain is never retried automatically; read the entity and reconcile it first. A read that receives HTTP 401 renews the access token once and repeats; a change does not. HTTP 429 responses report Amazon's `Retry-After` value and are not retried. On a confirmed change, an HTTP 4xx answer is reported with `applied: false` and `outcome: "rejected"`, because each tool sends at most one change, last; an HTTP 429 is reported with `outcome: "rate_limited"` and `retryAt`. Server errors stay uncertain.
 
 The profile allowlist is checked before every request, and `amazon_ads_list_profiles` returns only allowlisted profiles. Unknown arguments are refused. Amounts are in the profile currency, not micros. Large integer IDs are kept as strings so no digit is lost. Configuration lists return one page and say so with `partial`; follow `nextToken` or `nextStartIndex`.
 
-Reports are asynchronous. `amazon_ads_create_report` returns a `jobToken`; call `amazon_ads_get_report` about 30 seconds later. A pending report is not an empty account. Sponsored Products purchases and sales use the click attribution window you choose. Brands and Display use their native 14-day attribution. Report files and asset uploads use signed Amazon S3 URLs, which must be HTTPS S3 hosts, are fetched without any Amazon credential and never follow a redirect.
+Reports are asynchronous. `amazon_ads_create_report` returns a `jobToken`; call `amazon_ads_get_report` about 30 seconds later. A pending report is not an empty account. Sponsored Products purchases and sales use the click attribution window you choose. Brands and Display use their native 14-day attribution. Every report also returns Kindle Edition Normalized Pages read (KENP) and their estimated royalties on a 14-day click window, kept separate from sales. Report files and asset uploads use signed Amazon S3 URLs, which must be HTTPS S3 hosts, are fetched without any Amazon credential and never follow a redirect.
 
 This server covers Sponsored Products, Sponsored Brands, Sponsored Display, Reporting v3, the creative asset library and product metadata. It does not cover DSP, Amazon Marketing Cloud, billing, account management or portfolios. Hosted creative galleries, alerts, exports, the campaign launcher and MCP Apps UI are excluded. Use `tools/list`, [server-card.json](server-card.json) or the `amazon-ads://write-contracts` resource for exact schemas, and [Amazon's API reference](https://advertising.amazon.com/API/docs/en-us/reference/api-overview) for provider details.
 
@@ -234,7 +234,7 @@ Registered only with `AMAZON_ADS_ENABLE_WRITES=true`. Every call previews unless
 | Tool | Purpose |
 | --- | --- |
 | `amazon_ads_create_campaign` | Create one Sponsored Products campaign in PAUSED state. |
-| `amazon_ads_update_campaign` | Update Sponsored Products campaign name, state, dates or bidding strategy. |
+| `amazon_ads_update_campaign` | Update Sponsored Products campaign name, state, dates or bidding strategy. Archiving goes alone, through Amazon's archive request. |
 | `amazon_ads_update_campaign_budget` | Change one Sponsored Products daily budget in profile currency. |
 | `amazon_ads_update_campaign_status` | Pause or enable one Amazon Sponsored Products campaign. |
 | `amazon_ads_create_ad_group` | Create a PAUSED Sponsored Products ad group with a default bid in profile currency. |

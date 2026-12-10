@@ -19,6 +19,7 @@ export function reportConfiguration(type: ReportType, days: string, timeUnit: "D
   return { adProduct: sp ? "SPONSORED_PRODUCTS" : sb ? "SPONSORED_BRANDS" : "SPONSORED_DISPLAY", groupBy,
     columns: ["campaignId", "campaignName", ...extra[type], "impressions", "clicks", "cost",
       ...(sp ? [`purchases${days}d`, `sales${days}d`] : ["purchases", "sales", "purchasesClicks", "salesClicks"]),
+      ...(sp || sb ? ["kindleEditionNormalizedPagesRead14d", "kindleEditionNormalizedPagesRoyalties14d"] : ["kindleEditionNormalizedPagesReadFromClicks", "kindleEditionNormalizedPagesRoyaltiesFromClicks"]),
       ...(timeUnit === "DAILY" ? ["date"] : ["startDate", "endDate"])],
     reportTypeId: type === "spAdGroups" || type === "spPlacements" ? "spCampaigns" : type, timeUnit, format: "GZIP_JSON" };
 }

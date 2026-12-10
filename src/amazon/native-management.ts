@@ -66,7 +66,13 @@ async function context(rt: AmazonRuntime, a: Args, op: Operation, p: Args) {
     before.entity = current;
     if (op.entity === "adCreatives") {
       const { api, profileId } = scoped(rt, a.accountId);
-      before.creatives = await api.request("/sb/ads/creatives/list", profileId, "POST", { adId: p.adId }, "application/json", "application/vnd.sbAdCreativeResource.v4+json");
+      try {
+        before.creatives = await api.request("/sb/ads/creatives/list", profileId, "POST", { adId: p.adId }, "application/json", "application/vnd.sbAdCreativeResource.v4+json");
+      } catch (error) {
+        // Manual collection ads have no creative version to list, and Amazon answers 404.
+        if (!/404|No creative version found/i.test(String((error as Error)?.message ?? error))) throw error;
+        before.creatives = { unavailable: "Amazon has no creative version to list for this ad (manual collection ads answer 404); the ad itself is read above." };
+      }
     }
     for (const k of ["campaignId", "adGroupId"]) if (k !== op.id && p[k] && current[k] && String(p[k]) !== String(current[k])) throw new Error("An existing entity cannot be moved to a different campaign or ad group.");
   }
@@ -94,6 +100,13 @@ export function acknowledged(result: unknown, key: string, idKey: string): strin
   const body = container?.[key] ?? container;
   if (Array.isArray(body)) return body.length === 1 && ["SUCCESS", "200", "201", "202"].includes(String(body[0]?.code).toUpperCase()) && body[0][idKey] !== undefined ? String(body[0][idKey]) : null;
   if (Array.isArray(body?.success)) return body.success.length === 1 && !body.error?.length && !body.errors?.length && body.success[0][idKey] !== undefined ? String(body.success[0][idKey]) : null;
+  // Sponsored Brands v3 replies: createTargetSuccessResults with createTargetErrorResults, and their update forms.
+  const keys = container && typeof container === "object" ? Object.keys(container) : [];
+  const success = keys.find(k => /SuccessResults$/.test(k)), failure = keys.find(k => /ErrorResults$/.test(k));
+  if (success && Array.isArray(container?.[success])) {
+    const rows = container[success] as Args[], errors = failure && Array.isArray(container?.[failure]) ? container[failure] : [];
+    return rows.length === 1 && !errors.length && rows[0]?.[idKey] !== undefined ? String(rows[0][idKey]) : null;
+  }
   return null;
 }
 
