@@ -20,6 +20,10 @@ describe("write tool contract", () => {
     for (const tool of writes) expect(tool.shape.confirm.parse(undefined), tool.name).toBe(false);
   });
 
+  it("gives every write a preview token parameter", () => {
+    for (const tool of collect().filter(t => t.write)) expect(tool.shape, tool.name).toHaveProperty("previewToken");
+  });
+
   it("gives every parameter an explicit description", () => {
     for (const tool of collect()) for (const [key, schema] of Object.entries(tool.shape)) expect(describedAs(schema), `${tool.name}.${key}`).toBeTruthy();
   });
@@ -51,17 +55,30 @@ describe("Sponsored Products status", () => {
 
   it("treats 207 item errors as failures", async () => {
     let n = 0;
-    mockAmazon(() => n++ === 0 ? reply(current) : reply({ campaigns: { error: [{ code: "FORBIDDEN" }], success: [] } }, 207));
-    const result = await toolkit()("update_campaign_status").handler({ ...args, confirm: true, expectedStatus: "ENABLED" });
+    mockAmazon(() => n++ < 2 ? reply(current) : reply({ campaigns: { error: [{ code: "FORBIDDEN" }], success: [] } }, 207));
+    const result = await confirm("update_campaign_status", args);
     expect(result).toHaveProperty("isError", true);
     expect(data(result).applied).toBe(false);
   });
 
   it("writes once and verifies readback", async () => {
-    const replies = [reply(current), reply({ campaigns: { success: [{ campaignId: "7" }], error: [] } }, 207), reply({ campaigns: [{ campaignId: "7", state: "PAUSED" }] })];
+    const replies = [reply(current), reply(current), reply({ campaigns: { success: [{ campaignId: "7" }], error: [] } }, 207), reply({ campaigns: [{ campaignId: "7", state: "PAUSED" }] })];
     const { calls } = mockAmazon(() => replies.shift()!);
-    expect(data(await toolkit()("update_campaign_status").handler({ ...args, confirm: true, expectedStatus: "ENABLED" }))).toMatchObject({ applied: true, verified: true });
-    expect(calls[1]).toMatchObject({ method: "PUT", path: "/sp/campaigns", body: { campaigns: [{ campaignId: "7", state: "PAUSED" }] } });
+    expect(data(await confirm("update_campaign_status", { ...args, expectedStatus: "ENABLED" }))).toMatchObject({ applied: true, verified: true });
+    expect(calls[2]).toMatchObject({ method: "PUT", path: "/sp/campaigns", body: { campaigns: [{ campaignId: "7", state: "PAUSED" }] } });
+  });
+
+  it("requires the token of this exact preview, whatever expectedStatus says", async () => {
+    let state = "ENABLED";
+    const { calls } = mockAmazon(() => reply({ campaigns: [{ campaignId: "7", name: "Test", state }] }));
+    const get = toolkit(), tool = get("update_campaign_status");
+    await expect(tool.handler({ ...args, confirm: true, expectedStatus: "ENABLED" })).rejects.toThrow("preview token");
+    const { previewToken } = data(await tool.handler(args));
+    await expect(tool.handler({ ...args, status: "ENABLED", confirm: true, previewToken })).rejects.toThrow("changed");
+    await expect(tool.handler({ ...args, campaignId: "8", confirm: true, previewToken })).rejects.toThrow("not accessible");
+    state = "PAUSED";
+    await expect(tool.handler({ ...args, confirm: true, previewToken })).rejects.toThrow("changed");
+    expect(mutations(calls)).toHaveLength(0);
   });
 
   it("rejects foreign campaigns", async () => {
@@ -231,8 +248,24 @@ describe("renames", () => {
     const args = { accountId, adProduct: "SPONSORED_PRODUCTS", campaignId: "7", name: "New" };
     expect(data(await toolkit()("rename_campaign").handler(args))).toMatchObject({ applied: false, change: { currentName: "Old", newName: "New" } });
     expect(mutations(calls)).toHaveLength(0);
-    expect(data(await toolkit()("rename_campaign").handler({ ...args, confirm: true }))).toMatchObject({ applied: true });
+    expect(data(await confirm("rename_campaign", args))).toMatchObject({ applied: true });
     expect(mutations(calls)[0].body).toEqual({ campaigns: [{ campaignId: "7", name: "New" }] });
+  });
+
+  it.each([
+    ["rename_campaign", { adProduct: "SPONSORED_PRODUCTS", campaignId: "7" }],
+    ["rename_ad_group", { adProduct: "SPONSORED_BRANDS", adGroupId: "7" }],
+    ["rename_ad", { adId: "7" }],
+  ])("%s refuses a confirmation without a preview, with another name or after the name changed", async (name, target) => {
+    let current = "Old";
+    const { calls } = mockAmazon(call => reply({ [call.path.split("/").at(-2)!]: [{ campaignId: "7", adGroupId: "7", adId: "7", name: current, state: "ENABLED" }] }));
+    const args = { accountId, ...target, name: "New" }, tool = toolkit()(name);
+    await expect(tool.handler({ ...args, confirm: true })).rejects.toThrow("preview token");
+    const { previewToken } = data(await tool.handler(args));
+    await expect(tool.handler({ ...args, name: "Other", confirm: true, previewToken })).rejects.toThrow("changed");
+    current = "Renamed elsewhere";
+    await expect(tool.handler({ ...args, confirm: true, previewToken })).rejects.toThrow("changed");
+    expect(mutations(calls)).toHaveLength(0);
   });
 });
 

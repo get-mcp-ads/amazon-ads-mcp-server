@@ -116,7 +116,7 @@ With a source install, replace `npx` and its arguments with `node` and the absol
 
 ## Safety and coverage
 
-Writes preview by default. Most writes return a `previewToken` bound to the exact change and to the entity as read from Amazon at preview time. Repeat the call with `confirm: true` and that token within ten minutes. A changed request, a changed entity or an expired token is refused before anything is sent. `amazon_ads_update_campaign_status` uses `expectedStatus` from its preview instead, and the rename tools need only `confirm: true`.
+Writes preview by default. Every preview returns a `previewToken` bound to the exact change and to the entity as read from Amazon at preview time. Repeat the call with `confirm: true` and that token within ten minutes. A changed request, a changed entity or an expired token is refused before anything is sent.
 
 New Sponsored Products campaigns, ad groups, product ads, keywords and targets are created paused. Sponsored Brands and Display creates that carry a state must be paused, and creates without a state field require a paused parent. Negative keywords and targets start enabled because they suppress traffic. Previews mark a change that starts delivery with `activationMaySpend`. Archiving is irreversible.
 
@@ -232,7 +232,7 @@ Every tool is listed below. See [server-card.json](server-card.json) for complet
 <details>
 <summary><b>77 write tools</b></summary>
 
-Registered only with `AMAZON_ADS_ENABLE_WRITES=true`. Every call previews unless `confirm: true` is passed, and most writes also need the `previewToken` from that preview.
+Registered only with `AMAZON_ADS_ENABLE_WRITES=true`. Every call previews unless `confirm: true` is passed with the `previewToken` from that preview.
 
 **Sponsored Products**
 

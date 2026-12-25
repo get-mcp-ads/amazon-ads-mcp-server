@@ -6,6 +6,7 @@ import { readBounded, refuseRedirect, ResponseTooLargeError } from "../core/http
 import { parseAmazonJson } from "../core/json.js";
 import type { AmazonProfile } from "./client.js";
 import { account, campaignIds, date, failed, id, nextToken, ok, pageSize, register, scoped, stateFilter, states, type AmazonRuntime, type Collector } from "./shared.js";
+import { approve, confirmation } from "./approval.js";
 import { registerAmazonAssets } from "./assets.js";
 import { registerAmazonAssetUploads } from "./asset-upload.js";
 import { registerAmazonNativeManagement } from "./native-management.js";
@@ -151,19 +152,20 @@ export function registerAmazonWrites(c: Collector, rt: AmazonRuntime): void {
   registerAmazonNativeManagement(c, rt);
   registerAmazonAssetUploads(c, rt);
   registerAmazonRenames(c, rt);
-  register(c, "amazon_ads_update_campaign_status", "Pause or enable one Amazon Sponsored Products campaign. Enabling can spend money. Preview first, then confirm with expectedStatus from the preview. Amazon enforces profile membership; archived campaigns cannot be restored.", {
+  register(c, "amazon_ads_update_campaign_status", "Pause or enable one Amazon Sponsored Products campaign. Enabling can spend money. Preview first, then confirm with the returned previewToken. Amazon enforces profile membership; archived campaigns cannot be restored.", {
     ...account,
     campaignId: id.describe("Sponsored Products campaign ID in the selected profile."),
     status: z.enum(["ENABLED", "PAUSED"]).describe("ENABLED starts delivery and can spend; PAUSED stops delivery."),
-    expectedStatus: states.optional().describe("Current state from the preview, required when confirming."),
-    confirm: z.boolean().prefault(false).describe("False previews. True applies the exact change explicitly approved by the user."),
+    expectedStatus: states.optional().describe("Optional extra check: the current state shown in the preview. A confirmation with a different state is refused."),
+    ...confirmation,
   }, async a => {
     const before = await campaign(rt, a.accountId, a.campaignId);
     const { api, profileId } = scoped(rt, a.accountId);
     const change = { accountId: profileId, campaignId: a.campaignId, name: before.name, currentStatus: before.state, newStatus: a.status, activationMaySpend: a.status === "ENABLED" };
-    if (!a.confirm) return ok({ applied: false, change, message: "Preview only. Repeat with confirm:true and expectedStatus after explicit user approval." });
-    if (before.state === "ARCHIVED") throw new Error("Archived campaigns cannot be restored.");
-    if (!a.expectedStatus || a.expectedStatus !== before.state) throw new Error("Expected status is missing or stale. Preview again.");
+    if (a.confirm && before.state === "ARCHIVED") throw new Error("Archived campaigns cannot be restored.");
+    if (a.confirm && a.expectedStatus && a.expectedStatus !== before.state) throw new Error("Expected status is stale. Preview again.");
+    const preview = approve(rt, a, change, {}, "Preview only. After explicit user approval, repeat the same call with confirm:true and previewToken.");
+    if (preview) return preview;
     if (before.state === a.status) return ok({ applied: false, unchanged: true, change });
     const result = await api.request<{ campaigns?: { success?: { campaignId: string }[]; error?: unknown[] } }>("/sp/campaigns", profileId, "PUT", { campaigns: [{ campaignId: a.campaignId, state: a.status }] }, "application/vnd.spCampaign.v3+json");
     if (result.campaigns?.error?.length || !result.campaigns?.success?.some(s => String(s.campaignId) === a.campaignId)) return failed({ applied: false, change, result, message: "Amazon did not acknowledge a successful campaign update. Read the campaign before retrying." });

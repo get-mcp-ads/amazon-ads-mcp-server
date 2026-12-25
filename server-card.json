@@ -13352,9 +13352,14 @@
             "description": "New campaign name. This is the only thing the call changes."
           },
           "confirm": {
-            "description": "False previews only. True applies the exact rename explicitly approved by the user.",
+            "description": "False previews only. True applies the exact change shown in the preview, after the user approved it.",
             "default": false,
             "type": "boolean"
+          },
+          "previewToken": {
+            "description": "Token returned by the preview of this exact change. Required with confirm:true; expires after ten minutes.",
+            "type": "string",
+            "maxLength": 16000
           }
         },
         "required": [
@@ -13445,9 +13450,14 @@
             "description": "New ad group name. This is the only thing the call changes."
           },
           "confirm": {
-            "description": "False previews only. True applies the exact rename explicitly approved by the user.",
+            "description": "False previews only. True applies the exact change shown in the preview, after the user approved it.",
             "default": false,
             "type": "boolean"
+          },
+          "previewToken": {
+            "description": "Token returned by the preview of this exact change. Required with confirm:true; expires after ten minutes.",
+            "type": "string",
+            "maxLength": 16000
           }
         },
         "required": [
@@ -13529,9 +13539,14 @@
             "description": "New ad name. This is the only thing the call changes."
           },
           "confirm": {
-            "description": "False previews only. True applies the exact rename explicitly approved by the user.",
+            "description": "False previews only. True applies the exact change shown in the preview, after the user approved it.",
             "default": false,
             "type": "boolean"
+          },
+          "previewToken": {
+            "description": "Token returned by the preview of this exact change. Required with confirm:true; expires after ten minutes.",
+            "type": "string",
+            "maxLength": 16000
           }
         },
         "required": [
@@ -13591,7 +13606,7 @@
     {
       "name": "amazon_ads_update_campaign_status",
       "title": "amazon ads update campaign status",
-      "description": "Pause or enable one Amazon Sponsored Products campaign. Enabling can spend money. Preview first, then confirm with expectedStatus from the preview. Amazon enforces profile membership; archived campaigns cannot be restored.",
+      "description": "Pause or enable one Amazon Sponsored Products campaign. Enabling can spend money. Preview first, then confirm with the returned previewToken. Amazon enforces profile membership; archived campaigns cannot be restored.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -13614,7 +13629,7 @@
             "description": "ENABLED starts delivery and can spend; PAUSED stops delivery."
           },
           "expectedStatus": {
-            "description": "Current state from the preview, required when confirming.",
+            "description": "Optional extra check: the current state shown in the preview. A confirmation with a different state is refused.",
             "type": "string",
             "enum": [
               "ENABLED",
@@ -13623,9 +13638,14 @@
             ]
           },
           "confirm": {
-            "description": "False previews. True applies the exact change explicitly approved by the user.",
+            "description": "False previews only. True applies the exact change shown in the preview, after the user approved it.",
             "default": false,
             "type": "boolean"
+          },
+          "previewToken": {
+            "description": "Token returned by the preview of this exact change. Required with confirm:true; expires after ten minutes.",
+            "type": "string",
+            "maxLength": 16000
           }
         },
         "required": [
