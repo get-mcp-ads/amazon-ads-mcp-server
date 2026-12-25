@@ -19,7 +19,7 @@ Reads
 
 Writes
 - Writes are registered only when AMAZON_ADS_ENABLE_WRITES is exactly true.
-- Every write previews first. Most writes return a previewToken bound to the exact change and to the entity as read from Amazon. Confirm with confirm:true and that previewToken within ten minutes. A changed entity or request is refused.
+- Every write previews first. Every preview returns a previewToken bound to the exact change and to the entity as read from Amazon. Confirm with confirm:true and that previewToken within ten minutes. A changed entity or request is refused.
 - New Sponsored Products campaigns, ad groups, product ads, keywords and targets are created PAUSED. Sponsored Brands and Display creates with a state field must be paused; state-less creates require a paused parent. Negative keywords and targets start enabled because they suppress traffic.
 - Enabling a campaign, ad group, ad, keyword or target can spend money; previews mark this with activationMaySpend. Archiving is irreversible.
 - HTTP 207 with any item error is a failure. An interrupted change has an unknown outcome: read the entity before any retry. This server never retries a change automatically.
